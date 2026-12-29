@@ -1,0 +1,27 @@
+@ContinuousMap.exists_mem_subalgebra_near_continuous_of_isCompact_of_separatesPoints : ∀ {X : Type u_1}
+  [inst : TopologicalSpace X] {A : Subalgebra ℝ C(X, ℝ)},
+  A.SeparatesPoints → ∀ (f : C(X, ℝ)) {K : Set X}, IsCompact K → ∀ {ε : ℝ}, 0 < ε → ∃ g ∈ A, ∀ x ∈ K, ‖g x - f x‖ < ε
+'ContinuousMap.exists_mem_subalgebra_near_continuous_of_isCompact_of_separatesPoints' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+@HasCompactSupport.hasFDerivAt_convolution_right : ∀ {𝕜 : Type u_1} {G : Type u_2} {E : Type u_3} {E' : Type u_4}
+  {F : Type u_5} [inst : NormedAddCommGroup E] [inst_1 : NormedAddCommGroup E'] [inst_2 : NormedAddCommGroup F]
+  {f : G → E} {g : G → E'} [inst_3 : RCLike 𝕜] [inst_4 : NormedSpace 𝕜 E] [inst_5 : NormedSpace 𝕜 E']
+  [inst_6 : NormedSpace ℝ F] [inst_7 : NormedSpace 𝕜 F] [inst_8 : MeasurableSpace G] {μ : MeasureTheory.Measure G}
+  (L : E →L[𝕜] E' →L[𝕜] F) [inst_9 : NormedAddCommGroup G] [BorelSpace G] [inst_11 : NormedSpace 𝕜 G]
+  [MeasureTheory.SFinite μ] [μ.IsAddLeftInvariant],
+  HasCompactSupport g →
+    MeasureTheory.LocallyIntegrable f μ →
+      ContDiff 𝕜 1 g →
+        ∀ (x₀ : G),
+          HasFDerivAt (MeasureTheory.convolution f g L μ)
+            (MeasureTheory.convolution f (fderiv 𝕜 g) (ContinuousLinearMap.precompR G L) μ x₀) x₀
+'HasCompactSupport.hasFDerivAt_convolution_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+@ContDiffBump.dist_normed_convolution_le : ∀ {G : Type u_1} {E' : Type u_2} [inst : NormedAddCommGroup E'] {g : G → E'}
+  [inst_1 : MeasurableSpace G] {μ : MeasureTheory.Measure G} [inst_2 : NormedSpace ℝ E'] [inst_3 : NormedAddCommGroup G]
+  [inst_4 : NormedSpace ℝ G] [CompleteSpace E'] {φ : ContDiffBump 0} [BorelSpace G] [inst_7 : FiniteDimensional ℝ G]
+  [μ.IsAddHaarMeasure] {x₀ : G} {ε : ℝ},
+  MeasureTheory.AEStronglyMeasurable g μ →
+    (∀ x ∈ Metric.ball x₀ φ.rOut, dist (g x) (g x₀) ≤ ε) →
+      dist (MeasureTheory.convolution (φ.normed μ) g (ContinuousLinearMap.lsmul ℝ ℝ) μ x₀) (g x₀) ≤ ε
+'ContDiffBump.dist_normed_convolution_le' depends on axioms: [propext, Classical.choice, Quot.sound]

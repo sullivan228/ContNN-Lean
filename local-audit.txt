@@ -1,0 +1,160 @@
+ContactNN.paperTheorem (n r : ℕ) (hn : 1 ≤ n) (hr : 1 ≤ r) (σ : ℝ → ℝ) (hs : ContDiff ℝ (↑r + 1) σ)
+  (hna : ContactNN.Nonaffine σ) :
+  (∀ (G : ContactNN.MapE (Fin n)), ContactNN.Net false σ G → ContactNN.DiffeoAtOrder r G ∧ ContactNN.Positive G) ∧
+    ∀ (F : ContactNN.MapE (Fin n)),
+      ContactNN.Diffeo F →
+        (ContactNN.Positive F ↔ ContactNN.Uniform r (ContactNN.Net false σ) F) ∧
+          (ContactNN.Positive F ↔ ContactNN.Uniform r (ContactNN.One σ) F)
+@[reducible] def ContactNN.Vec : Type → Type :=
+fun ι => ι → ℝ
+@[reducible] def ContactNN.Phase : Type → Type :=
+fun ι => ContactNN.Vec ι × ContactNN.Vec ι × ℝ
+@[reducible] def ContactNN.MapE : Type → Type :=
+fun ι => ContactNN.Phase ι → ContactNN.Phase ι
+def ContactNN.pairing : {ι : Type} → [Fintype ι] → ContactNN.Vec ι → ContactNN.Vec ι → ℝ :=
+fun {ι} [Fintype ι] a b => ∑ i, a i * b i
+def ContactNN.Positive : {ι : Type} → [Fintype ι] → ContactNN.MapE ι → Prop :=
+fun {ι} [Fintype ι] F =>
+  ∃ factor,
+    (∀ (x : ContactNN.Phase ι), 0 < factor x) ∧
+      ∀ (x v : ContactNN.Phase ι), ContactNN.pull F x v = factor x * ContactNN.alpha x v
+def ContactNN.DiffeoAtOrder : {ι : Type} → [Fintype ι] → ℕ → ContactNN.MapE ι → Prop :=
+fun {ι} [Fintype ι] r F =>
+  ContDiff ℝ (↑r) F ∧ ∃ G, ContDiff ℝ (↑r) G ∧ Function.LeftInverse G F ∧ Function.RightInverse G F
+def ContactNN.Diffeo : {ι : Type} → [Fintype ι] → ContactNN.MapE ι → Prop :=
+fun {ι} [Fintype ι] F =>
+  ContDiff ℝ (↑⊤) F ∧ ∃ G, ContDiff ℝ (↑⊤) G ∧ Function.LeftInverse G F ∧ Function.RightInverse G F
+def ContactNN.Nonaffine : (ℝ → ℝ) → Prop :=
+fun σ => ¬∃ a b, ∀ (x : ℝ), σ x = a * x + b
+def ContactNN.paperLength : {n : ℕ} → ContactNN.Phase (Fin n) → ℝ :=
+fun {n} p => √(∑ i, p.1 i ^ 2 + ∑ i, p.2.1 i ^ 2 + p.2.2 ^ 2)
+def ContactNN.Uniform : {n : ℕ} → ℕ → (ContactNN.MapE (Fin n) → Prop) → ContactNN.MapE (Fin n) → Prop :=
+fun {n} r C F =>
+  ∀ (K : Set (ContactNN.Phase (Fin n))),
+    Bornology.IsBounded K →
+      ∀ (ε : ℝ),
+        0 < ε →
+          ∃ G,
+            C G ∧
+              ∃ b,
+                0 ≤ b ∧
+                  b < ε ∧
+                    ∀ x ∈ K,
+                      ∀ j ≤ r,
+                        ∀ (a : Fin j → Fin n ⊕ Fin n ⊕ Unit),
+                          ContactNN.paperLength
+                              (ContactNN.orderedPartial (ContactNN.phaseBasis (Fin n)) G j a x -
+                                ContactNN.orderedPartial (ContactNN.phaseBasis (Fin n)) F j a x) ≤
+                            b
+def ContactNN.phaseBasis : (ι : Type) → [Fintype ι] → Module.Basis (ι ⊕ ι ⊕ Unit) ℝ (ContactNN.Phase ι) :=
+fun ι [Fintype ι] => (Pi.basisFun ℝ ι).prod ((Pi.basisFun ℝ ι).prod (Module.Basis.singleton Unit ℝ))
+def ContactNN.legendre : {ι : Type} → [Fintype ι] → ContactNN.MapE ι :=
+fun {ι} [Fintype ι] x =>
+  match x with
+  | (q, p, z) => (p, -q, z - ContactNN.pairing p q)
+def ContactNN.unlegendre : {ι : Type} → [Fintype ι] → ContactNN.MapE ι :=
+fun {ι} [Fintype ι] x =>
+  match x with
+  | (q, p, z) => (-p, q, z - ContactNN.pairing q p)
+def ContactNN.grad : {ι : Type} → [DecidableEq ι] → (ContactNN.Vec ι → ℝ) → ContactNN.Vec ι → ContactNN.Vec ι :=
+fun {ι} [DecidableEq ι] f u i => (fderiv ℝ f u) (Pi.single i 1)
+def ContactNN.orderedPartial : {E F I : Type} →
+  [inst : NormedAddCommGroup E] →
+    [inst_1 : NormedSpace ℝ E] →
+      [inst_2 : NormedAddCommGroup F] →
+        [NormedSpace ℝ F] → Module.Basis I ℝ E → (E → F) → (j : ℕ) → (Fin j → I) → E → F :=
+fun {E F I} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] b f x x_1 x_2 =>
+  Nat.brecOn (motive := fun x => (Fin x → I) → E → F) x
+    (fun x f_1 x_3 x_4 =>
+      (match (motive := (x : ℕ) → (Fin x → I) → E → Nat.below (motive := fun x => (Fin x → I) → E → F) x → F) x, x_3,
+          x_4 with
+        | 0, x, x_5 => fun x => f x_5
+        | j.succ, a, x => fun x_5 => (fderiv ℝ (x_5.1 (Fin.tail a)) x) (b (a 0)))
+        f_1)
+    x_1 x_2
+def ContactNN.Scalar : {ι : Type} → [Fintype ι] → (ℝ → ℝ) → (ContactNN.Vec ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] σ f =>
+  ∃ N b₀ a b w, ∀ (u : ContactNN.Vec ι), f u = b₀ + ∑ i, a i * σ (ContactNN.pairing (w i) u + b i)
+def ContactNN.Layer : {ι : Type} → [Fintype ι] → [DecidableEq ι] → Bool → (ℝ → ℝ) → ContactNN.MapE ι → Prop :=
+fun {ι} [Fintype ι] [DecidableEq ι] s σ F =>
+  ∃ ρ c,
+    ContactNN.Scalar σ ρ ∧
+      ContactNN.Scalar σ c ∧
+        (s = true → ρ = 0) ∧
+          (F = ContactNN.affine ρ c ∨ F = ContactNN.unlegendre ∘ ContactNN.affine ρ c ∘ ContactNN.legendre)
+inductive ContactNN.Net : {ι : Type} → [Fintype ι] → [DecidableEq ι] → Bool → (ℝ → ℝ) → ContactNN.MapE ι → Prop
+number of parameters: 5
+constructors:
+ContactNN.Net.layer : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {s : Bool} {σ : ℝ → ℝ}
+  {F : ContactNN.MapE ι}, ContactNN.Layer s σ F → ContactNN.Net s σ F
+ContactNN.Net.comp : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {s : Bool} {σ : ℝ → ℝ}
+  {G F : ContactNN.MapE ι}, ContactNN.Net s σ G → ContactNN.Net s σ F → ContactNN.Net s σ (G ∘ F)
+def ContactNN.ridge : {ι : Type} → [Fintype ι] → (ℝ → ℝ) → ℝ → ℝ → ContactNN.Vec ι → ℝ → ContactNN.Vec ι → ℝ :=
+fun {ι} [Fintype ι] σ c a w b x => c + a * σ (ContactNN.pairing w x + b)
+inductive ContactNN.One : {ι : Type} → [Fintype ι] → [DecidableEq ι] → (ℝ → ℝ) → ContactNN.MapE ι → Prop
+number of parameters: 4
+constructors:
+ContactNN.One.A : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {σ : ℝ → ℝ} (c a : ℝ) (w : ContactNN.Vec ι)
+  (b : ℝ), ContactNN.One σ (ContactNN.affine (ContactNN.ridge σ c a w b) 0)
+ContactNN.One.B : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {σ : ℝ → ℝ} (c a : ℝ) (w : ContactNN.Vec ι)
+  (b : ℝ), ContactNN.One σ (ContactNN.unlegendre ∘ ContactNN.affine 0 (ContactNN.ridge σ c a w b) ∘ ContactNN.legendre)
+ContactNN.One.comp : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {σ : ℝ → ℝ} {G F : ContactNN.MapE ι},
+  ContactNN.One σ G → ContactNN.One σ F → ContactNN.One σ (G ∘ F)
+def ContactNN.affine : {ι : Type} →
+  [DecidableEq ι] → (ContactNN.Vec ι → ℝ) → (ContactNN.Vec ι → ℝ) → ContactNN.MapE ι :=
+fun {ι} [DecidableEq ι] ρ c x =>
+  match x with
+  | (q, p, z) => (q, Real.exp (ρ q) • (p + z • ContactNN.grad ρ q) + ContactNN.grad c q, Real.exp (ρ q) * z + c q)
+def ContactNN.Near : {X Y : Type} →
+  [inst : NormedAddCommGroup X] →
+    [NormedSpace ℝ X] → [inst : NormedAddCommGroup Y] → [NormedSpace ℝ Y] → ℕ → ((X → Y) → Prop) → (X → Y) → Prop :=
+fun {X Y} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] r C f =>
+  ∀ (K : Set X),
+    IsCompact K →
+      ∀ (ε : ℝ), 0 < ε → ∃ g, C g ∧ ∀ x ∈ K, ∀ j ≤ r, dist (iteratedFDeriv ℝ j g x) (iteratedFDeriv ℝ j f x) < ε
+def ContactNN.PathTo : {ι : Type} → [Fintype ι] → Bool → ContactNN.MapE ι → (ℝ → ContactNN.MapE ι) → Prop :=
+fun {ι} [Fintype ι] s F θ =>
+  (ContDiff ℝ ↑⊤ fun y => θ y.1 y.2) ∧
+    θ 0 = id ∧ θ 1 = F ∧ ∀ (t : ℝ), ContactNN.Diffeo (θ t) ∧ ContactNN.Contact s (θ t)
+inductive ContactNN.Gamma : {ι : Type} → [Fintype ι] → [DecidableEq ι] → ContactNN.MapE ι → Prop
+number of parameters: 3
+constructors:
+ContactNN.Gamma.D : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] (w : ContactNN.Vec ι),
+  ContactNN.Gamma (ContactNN.D w)
+ContactNN.Gamma.Q : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] (b : ContactNN.Vec ι) (a : ℝ),
+  ContactNN.Gamma (ContactNN.Q b a)
+ContactNN.Gamma.R : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] (h : ℝ), ContactNN.Gamma (ContactNN.R h)
+ContactNN.Gamma.id : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι], ContactNN.Gamma id
+ContactNN.Gamma.comp : ∀ {ι : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] {G F : ContactNN.MapE ι},
+  ContactNN.Gamma G → ContactNN.Gamma F → ContactNN.Gamma (G ∘ F)
+def ContactNN.alpha : {ι : Type} → [Fintype ι] → ContactNN.Phase ι → ContactNN.Phase ι → ℝ :=
+fun {ι} [Fintype ι] x v => v.2.2 - ContactNN.pairing x.2.1 v.1
+def ContactNN.pull : {ι : Type} → [Fintype ι] → ContactNN.MapE ι → ContactNN.Phase ι → ContactNN.Phase ι → ℝ :=
+fun {ι} [Fintype ι] F x v => ContactNN.alpha (F x) ((fderiv ℝ F x) v)
+'ContactNN.network_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.necessary_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.positive_iff_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.near_iff_standard_partials' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContNN.LinearPath.generated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContNN.LinearPath.smooth_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.L42' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.full_inverse7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.smooth_generator7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContNN.Density.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContNN.Density.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.model_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.Gamma.inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.model_realizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.realizes_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContNN.Moving.smallSteps_of_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.approx_of_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.endpoint_gamma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContNN.Neural.exists_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.gamma_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.endpoint_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.paperLength_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.near_iff_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ContactNN.paperTheorem' depends on axioms: [propext, Classical.choice, Quot.sound]

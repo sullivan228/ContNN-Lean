@@ -1,0 +1,8 @@
+ContactNN.paperTheorem (n r : ℕ) (hn : 1 ≤ n) (hr : 1 ≤ r) (σ : ℝ → ℝ) (hs : ContDiff ℝ (↑r + 1) σ)
+  (hna : ContactNN.Nonaffine σ) :
+  (∀ (G : ContactNN.MapE (Fin n)), ContactNN.Net false σ G → ContactNN.DiffeoAtOrder r G ∧ ContactNN.Positive G) ∧
+    ∀ (F : ContactNN.MapE (Fin n)),
+      ContactNN.Diffeo F →
+        (ContactNN.Positive F ↔ ContactNN.Uniform r (ContactNN.Net false σ) F) ∧
+          (ContactNN.Positive F ↔ ContactNN.Uniform r (ContactNN.One σ) F)
+'ContactNN.paperTheorem' depends on axioms: [propext, Classical.choice, Quot.sound]
